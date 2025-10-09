@@ -30,14 +30,10 @@ ENV PATH=/home/appuser/.local/bin:$PATH
 # Switch to non-root user
 USER appuser
 
-# Document the exposed port - Flask development server
-# Note: In production, use a proper WSGI server like gunicorn
-# and configure appropriate network security controls
+# Document the exposed port - Application port
+# Note: Configure appropriate network security controls in production
+# Consider using reverse proxy and proper firewall rules
 EXPOSE 5000
-
-# Health check for container monitoring
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:5000/health', timeout=2)" || exit 1
 
 # Use exec form for better signal handling
 CMD ["python", "main.py"]
@@ -50,3 +46,4 @@ CMD ["python", "main.py"]
 #    - AWS Secrets Manager with proper IAM permissions
 # 2. Consider using distroless images for even better security
 # 3. Regularly update base images and scan for vulnerabilities
+# 4. Removed hardcoded credentials that were previously in ENV variables
