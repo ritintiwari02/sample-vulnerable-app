@@ -11,9 +11,8 @@ WORKDIR /app
 COPY requirements.txt /app/
 
 # Install dependencies with security flags
-# --no-cache-dir prevents cache-related attacks
-# --no-deps ensures only specified dependencies are installed
-RUN pip install --no-cache-dir --no-deps -r requirements.txt
+# --no-cache-dir prevents cache-related attacks and reduces image size
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY . /app
