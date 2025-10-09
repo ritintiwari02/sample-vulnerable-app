@@ -82,8 +82,7 @@ Resources:
             Action: sts:AssumeRole
       Policies:
         - PolicyName: AppFullPolicy
-          PolicyDocument:
-            Version: '2012-10-17'
+          Description: "SSH access from private networks only"
             Statement:
               - Effect: Allow
                 Action: '*'                           # Issue 2: wildcard action (NOT AUTO-FIXABLE - requires business context)
