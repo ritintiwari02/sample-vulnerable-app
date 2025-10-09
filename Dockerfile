@@ -6,13 +6,12 @@ RUN groupadd -r appgroup && useradd -r -g appgroup -s /bin/false appuser
 
 WORKDIR /app
 
-# Copy requirements first for better layer caching
-COPY requirements.txt /app/
+# Copy requirements lockfile first for better layer caching
+COPY requirements.lock /app/
 
 # Secure package installation with no cache and lockfile (Fix: Dependency Management Risk)
-# Note: In production, use requirements.lock or pip-tools for dependency pinning
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.lock
 
 # Copy application code
 COPY . /app
@@ -33,6 +32,11 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 # AWS credentials should be provided at runtime via:
 # - Docker secrets: docker run --secret aws_access_key_id --secret aws_secret_access_key
+# - Environment variables: docker run -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY
+# - AWS IAM roles (recommended for production)
+# - AWS Secrets Manager or Parameter Store
+
+CMD ["python", "main.py"]
 # - Environment variables: docker run -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY
 # - AWS IAM roles (recommended for production)
 # - AWS Secrets Manager or Parameter Store
