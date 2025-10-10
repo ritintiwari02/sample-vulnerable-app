@@ -7,7 +7,19 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: sample-app-bucket-12345
-      AccessControl: PublicRead                 # Issue 1: public read ACL
+      # SECURITY: S3 bucket public access vulnerability - HIGH priority - removed PublicRead ACL to prevent data exposure
+      # AccessControl: PublicRead                     # FIXED: Removed public read access
+      PublicAccessBlockConfiguration:                 # SECURITY: Added public access block configuration
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:                               # SECURITY: Added encryption for data at rest
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:                        # SECURITY: Added versioning for data protection
+        Status: Enabled
       # Added cross-region replication configuration for improved data durability and availability
       ReplicationConfiguration:
         Role: !GetAtt ReplicationRole.Arn
@@ -19,6 +31,25 @@ Resources:
             Priority: 1
             DeleteMarkerReplication:
               Status: Enabled
+
+  # SECURITY: Added bucket policy to enforce SSL-only access
+  AppBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AppBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureConnections
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt AppBucket.Arn
+              - !Sub '${AppBucket.Arn}/*'
+            Condition:
+              Bool:
+                'aws:SecureTransport': 'false'
 
   # IAM role for S3 replication
   ReplicationRole:
@@ -71,8 +102,8 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: '*'                       # Issue 2: wildcard action
-                Resource: '*'                     # Issue 3: wildcard resource
+                Action: '*'                           # Issue 2: wildcard action - NOT FIXED (marked as not auto-fixable)
+                Resource: '*'                         # Issue 3: wildcard resource - NOT FIXED (marked as not auto-fixable)
 
   OpenSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -82,4 +113,16 @@ Resources:
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
-          CidrIp: 0.0.0.0/0                     # Issue 4: SSH open to the world
+          # SECURITY: SSH security group vulnerability - HIGH priority - restricted SSH access from specific IP ranges instead of 0.0.0.0/0
+          CidrIp: 10.0.0.0/8                         # FIXED: Restricted to private network ranges
+          Description: SSH access from private networks only
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 172.16.0.0/12                      # SECURITY: Additional private network range
+          Description: SSH access from private networks only
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 192.168.0.0/16                     # SECURITY: Additional private network range
+          Description: SSH access from private networks only
