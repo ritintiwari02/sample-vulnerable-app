@@ -1,6 +1,7 @@
 A sample repository containing intentionally insecure code and infrastructure-as-code (IaC) configurations for testing **SAST**, **SCA**, and **IaC** scanning tools
 
 
+
 ---
 
 ## Overview
@@ -14,9 +15,12 @@ This repository is designed for security testing, scanning, and training purpose
 
 > ⚠️ **Important:** Do **not** deploy these resources to production or public cloud accounts. Use in isolated test environments only.
 
+
 ---
 
+
 ## Repository Structure
+
 
 ```
 sample-vuln-lab/
