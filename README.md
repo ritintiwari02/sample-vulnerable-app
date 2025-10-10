@@ -48,6 +48,7 @@ sample-vuln-lab/
 
 ---
 
+
 ## Notes
 
 - All code, configurations, and Docker images are intentionally insecure for testing purposes.
