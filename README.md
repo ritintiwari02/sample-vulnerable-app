@@ -1,5 +1,6 @@
 A sample repository containing intentionally insecure code and infrastructure-as-code (IaC) configurations for testing **SAST**, **SCA**, and **IaC** scanning tools
 
+
 ---
 
 ## Overview
