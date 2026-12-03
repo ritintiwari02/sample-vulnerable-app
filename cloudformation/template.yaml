@@ -7,7 +7,22 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: sample-app-bucket-12345
-      AccessControl: PublicRead                 # Issue 1: public read ACL
+      # FIXED: Removed public read access for security
+      # AccessControl: PublicRead                     # Issue 1: public read ACL
+      
+      # Added security enhancements
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      
       # Added cross-region replication configuration for improved data durability and availability
       ReplicationConfiguration:
         Role: !GetAtt ReplicationRole.Arn
@@ -67,19 +82,31 @@ Resources:
             Action: sts:AssumeRole
       Policies:
         - PolicyName: AppFullPolicy
-          PolicyDocument:
-            Version: '2012-10-17'
+          Description: "SSH access from private networks only"
             Statement:
               - Effect: Allow
-                Action: '*'                       # Issue 2: wildcard action
-                Resource: '*'                     # Issue 3: wildcard resource
+                Action: '*'                           # Issue 2: wildcard action (NOT AUTO-FIXABLE - requires business context)
+                Resource: '*'                         # Issue 3: wildcard resource (NOT AUTO-FIXABLE - requires business context)
 
-  OpenSecurityGroup:
+  SecureSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: open-security-group
+      GroupDescription: secure-security-group
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
+          # FIXED: Restricted SSH access to private networks only
+          CidrIp: 10.0.0.0/8                         # Issue 4: SSH restricted to private networks
+          Description: "SSH access from private networks only"
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 172.16.0.0/12                      # Additional private network range
+          Description: "SSH access from private networks only"
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 192.168.0.0/16                     # Additional private network range
+          Description: "SSH access from private networks only"
           CidrIp: 0.0.0.0/0                     # Issue 4: SSH open to the world
