@@ -1,0 +1,31 @@
+# Secure dependency lockfile with updated versions
+# Generated for production use with security patches
+
+# Web framework
+Flask==2.3.3
+Werkzeug==2.3.7
+Jinja2==3.1.2
+MarkupSafe==2.1.3
+itsdangerous==2.1.2
+click==8.1.7
+
+# HTTP client library
+requests==2.31.0
+urllib3==2.0.7
+certifi==2023.7.22
+charset-normalizer==3.3.2
+idna==3.4
+
+# YAML processing (secure version)
+PyYAML==6.0.1
+
+# AWS SDK
+boto3==1.29.7
+botocore==1.32.7
+jmespath==1.0.1
+python-dateutil==2.8.2
+s3transfer==0.7.0
+six==1.16.0
+
+# Additional security dependencies
+cryptography==41.0.7
