@@ -1,5 +1,7 @@
 A sample repository containing intentionally insecure code and infrastructure-as-code (IaC) configurations for testing **SAST**, **SCA**, and **IaC** scanning tools
 
+
+
 ---
 
 ## Overview
@@ -14,9 +16,12 @@ This repository is designed for security testing, scanning, and training purpose
 
 > ⚠️ **Important:** Do **not** deploy these resources to production or public cloud accounts. Use in isolated test environments only.
 
+
 ---
 
+
 ## Repository Structure
+
 
 ```
 sample-vuln-lab/
@@ -58,6 +63,7 @@ sample-vuln-lab/
    Then browse to http://localhost:3000. The vendored copy is the upstream [`v20.4.0`](https://github.com/juice-shop/juice-shop/tree/v20.4.0) release (commit `266448a`), unmodified, under its original MIT license (`juice-shop/LICENSE`).
 
 ---
+
 
 ## Notes
 
