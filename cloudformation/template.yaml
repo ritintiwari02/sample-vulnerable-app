@@ -7,7 +7,32 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: sample-app-bucket-12345
-      AccessControl: PublicRead                 # Issue 1: public read ACL
+      # SECURITY: Removed PublicRead access control - HIGH priority - prevents unauthorized public access to bucket contents
+      # AccessControl: PublicRead  # REMOVED: Issue 1 - public read ACL creates data exposure risk
+      
+      # SECURITY: Added server-side encryption - HIGH priority - protects data at rest
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+            BucketKeyEnabled: true
+      
+      # SECURITY: Added versioning - MEDIUM priority - enables data recovery and audit trails
+      VersioningConfiguration:
+        Status: Enabled
+      
+      # SECURITY: Added access logging - MEDIUM priority - enables security monitoring and compliance
+      LoggingConfiguration:
+        DestinationBucketName: !Ref AccessLogsBucket
+        LogFilePrefix: access-logs/
+      
+      # SECURITY: Added public access block - HIGH priority - prevents accidental public exposure
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      
       # Added cross-region replication configuration for improved data durability and availability
       ReplicationConfiguration:
         Role: !GetAtt ReplicationRole.Arn
@@ -19,6 +44,21 @@ Resources:
             Priority: 1
             DeleteMarkerReplication:
               Status: Enabled
+
+  # SECURITY: Added dedicated bucket for access logs - MEDIUM priority - enables security monitoring
+  AccessLogsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-access-logs'
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
 
   # IAM role for S3 replication
   ReplicationRole:
@@ -71,15 +111,40 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: '*'                       # Issue 2: wildcard action
-                Resource: '*'                     # Issue 3: wildcard resource
+                Action: '*'                          # Issue 2: wildcard action - NOT AUTO-FIXABLE
+                Resource: '*'                        # Issue 3: wildcard resource - NOT AUTO-FIXABLE
 
   OpenSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: open-security-group
+      GroupDescription: secure-ssh-access-group
       SecurityGroupIngress:
+        # SECURITY: Restricted SSH access to private networks only - HIGH priority - prevents brute force attacks from internet
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
-          CidrIp: 0.0.0.0/0                     # Issue 4: SSH open to the world
+          CidrIp: 10.0.0.0/8                       # FIXED: Issue 4 - SSH restricted to private network (RFC 1918)
+          Description: "SSH access from private network 10.x.x.x"
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 172.16.0.0/12                    # FIXED: Issue 4 - SSH restricted to private network (RFC 1918)
+          Description: "SSH access from private network 172.16-31.x.x"
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 192.168.0.0/16                   # FIXED: Issue 4 - SSH restricted to private network (RFC 1918)
+          Description: "SSH access from private network 192.168.x.x"
+
+Outputs:
+  BucketName:
+    Description: Name of the created S3 bucket
+    Value: !Ref AppBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketName'
+  
+  BucketArn:
+    Description: ARN of the created S3 bucket
+    Value: !GetAtt AppBucket.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketArn'
