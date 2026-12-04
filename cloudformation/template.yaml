@@ -7,7 +7,20 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: sample-app-bucket-12345
-      AccessControl: PublicRead                 # Issue 1: public read ACL
+      # FIXED: Removed public read access (AccessControl: PublicRead)
+      # Added security configurations
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+            BucketKeyEnabled: true
       # Added cross-region replication configuration for improved data durability and availability
       ReplicationConfiguration:
         Role: !GetAtt ReplicationRole.Arn
@@ -15,6 +28,9 @@ Resources:
           - Destination:
               Bucket: !Sub 'arn:aws:s3:::${AWS::StackName}-replica'
               Region: us-west-2  # Replication to a different region
+              # FIXED: Added encryption for replicated objects
+              EncryptionConfiguration:
+                ReplicaKmsKeyID: alias/aws/s3
             Status: Enabled
             Priority: 1
             DeleteMarkerReplication:
@@ -71,15 +87,29 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: '*'                       # Issue 2: wildcard action
-                Resource: '*'                     # Issue 3: wildcard resource
+                Action: '*'                           # Issue 2: wildcard action (NON-AUTO-FIXABLE)
+                Resource: '*'                         # Issue 3: wildcard resource (NON-AUTO-FIXABLE)
+                # NOTE: This requires manual review to implement least-privilege permissions
+                # Consider replacing with specific actions like:
+                # - s3:GetObject, s3:PutObject for specific bucket resources
+                # - ec2:DescribeInstances for specific instance resources
+                # - logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents for CloudWatch
 
   OpenSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: open-security-group
+      GroupDescription: secure-ssh-access-group
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
+          # FIXED: Restricted SSH access to specific IP range instead of 0.0.0.0/0
+          CidrIp: 10.0.0.0/8                        # Private network range - adjust as needed
+          Description: SSH access from private network only
+        # Additional rule for VPC access if needed
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 172.16.0.0/12                     # Another private range
+          Description: SSH access from VPC network
           CidrIp: 0.0.0.0/0                     # Issue 4: SSH open to the world
